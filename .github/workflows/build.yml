@@ -100,10 +100,14 @@ jobs:
 
       - name: Build
         run: |
+          # Xcode 16 не содержит libarclite (нужен для целей < iOS 11).
+          # Подсказываем линковщику рантайм iOS 9, чтобы он не искал arclite;
+          # сам бинарник всё равно получает minimum OS 6.0 из deployment target.
           xcodebuild -project ClassicRadar.xcodeproj -scheme ClassicRadar -configuration Release \
             -sdk iphoneos10.3 -derivedDataPath build \
             ARCHS="${{ matrix.archs }}" VALID_ARCHS="${{ matrix.archs }}" ONLY_ACTIVE_ARCH=NO \
             IPHONEOS_DEPLOYMENT_TARGET=6.0 DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
+            OTHER_LDFLAGS="-fobjc-runtime=ios-9.0" \
             CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
 
       - name: Package .ipa and dSYM
