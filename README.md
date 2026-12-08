@@ -50,6 +50,8 @@ scripts/package_ipa.sh .theos/obj out   # -> out/ClassicRadar.ipa
 ## Install the .ipa / Установка
 Download `ClassicRadar-*.ipa` from [Releases](../../releases) and sideload with **Sideloadly**, **AltStore** or **Cydia Impactor** (Apple ID required, apps expire after 7 days with a free account). On jailbroken devices install via Filza / `appinst`.
 
+**iOS 6 / джейлбрейк:** приложение подписано ad-hoc (`ldid`). Чтобы iOS 6 разрешила его запуск, установите **AppSync Unified** (репозиторий `cydia.akemi.ai`) и затем поставьте IPA через Filza или `appinst ClassicRadar.ipa`. Без AppSync система убивает процесс сразу после запуска — это ограничение подписи, а не краш приложения. Если ставите через Sideloadly/Cydia Impactor с вашим Apple ID, отдельный AppSync не нужен, но старые версии iOS поддерживаются не всеми современными утилитами.
+
 ## Credits
 - **Разработчик / Developer: Telegram [@notch613](https://t.me/notch613)** — https://t.me/notch613
 - Flight data: OpenSky Network.

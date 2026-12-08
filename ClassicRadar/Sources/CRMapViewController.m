@@ -30,7 +30,7 @@
     [self.view addSubview:_list.view];
     [_list didMoveToParentViewController:self];
 
-    _fab = [CRButton buttonWithType:UIButtonTypeCustom];
+    _fab = [[CRButton alloc] initWithFrame:CGRectZero];   // buttonWithType: вернул бы обычный UIButton
     _fab.isFAB = YES;
     _fab.frame = CGRectMake(0, 0, 56, 56);
     [_fab setImage:[CRTheme locateIcon] forState:UIControlStateNormal];

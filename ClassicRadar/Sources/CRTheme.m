@@ -62,6 +62,17 @@
 + (NSTimeInterval)duration { return [[self S] boolForParam:@"anim"] ? [[self S] floatForParam:@"anim_speed"] : 0; }
 + (BOOL)isClassic { return [[[self S] presetName] isEqualToString:@"classic"]; }
 + (BOOL)isMaterial { return [[[self S] presetName] isEqualToString:@"material"]; }
++ (BOOL)isIOS7 { return [UINavigationBar instancesRespondToSelector:@selector(setBarTintColor:)]; }
+
+// iOS 6 понимает только UITextAttribute*, iOS 7+ — ключи NSAttributedString.
++ (NSDictionary *)barTitleAttributesWithFont:(UIFont *)font {
+    if ([self isIOS7]) return @{NSForegroundColorAttributeName: [UIColor whiteColor], NSFontAttributeName: font};
+    return @{UITextAttributeTextColor: [UIColor whiteColor], UITextAttributeFont: font};
+}
++ (NSDictionary *)tabTitleAttributesWithFont:(UIFont *)font {
+    if ([self isIOS7]) return @{NSFontAttributeName: font};
+    return @{UITextAttributeFont: font};
+}
 
 #pragma mark - Градиент и тени
 
@@ -93,12 +104,8 @@
 
 + (void)styleNavigationBar:(UINavigationBar *)bar {
     UIColor *acc = [self accent];
-    BOOL ios7 = [bar respondsToSelector:@selector(setBarTintColor:)];
-    NSDictionary *attrs = @{UITextAttributeTextColor: [UIColor whiteColor],
-                            UITextAttributeFont: [self boldFont:[self baseFontSize] + 2],
-                            NSForegroundColorAttributeName: [UIColor whiteColor],
-                            NSFontAttributeName: [self boldFont:[self baseFontSize] + 2]};
-    bar.titleTextAttributes = attrs;
+    BOOL ios7 = [self isIOS7];
+    bar.titleTextAttributes = [self barTitleAttributesWithFont:[self boldFont:[self baseFontSize] + 2]];
     if ([self isClassic]) {
         // Глянцевый градиент как в iOS 6
         [bar setBackgroundImage:[self gradientImageFrom:[self color:acc scaledBy:1.45] to:[self color:acc scaledBy:0.8] height:44] forBarMetrics:UIBarMetricsDefault];

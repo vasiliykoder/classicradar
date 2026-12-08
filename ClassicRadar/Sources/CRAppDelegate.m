@@ -35,7 +35,7 @@
     for (UINavigationController *n in self.tabs.viewControllers) {
         [CRTheme styleNavigationBar:n.navigationBar];
         n.tabBarItem.image = [CRTheme tabIconKind:n.tabBarItem.tag];
-        [n.tabBarItem setTitleTextAttributes:@{UITextAttributeFont: [CRTheme font:10], NSFontAttributeName: [CRTheme font:10]} forState:UIControlStateNormal];
+        [n.tabBarItem setTitleTextAttributes:[CRTheme tabTitleAttributesWithFont:[CRTheme font:10]] forState:UIControlStateNormal];
     }
     [CRTheme styleTabBar:self.tabs.tabBar];
     self.window.backgroundColor = [CRTheme background];

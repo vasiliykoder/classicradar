@@ -20,7 +20,7 @@
     _ver.text = [NSString stringWithFormat:CRL(@"Version %@ (%@)"), info[@"CFBundleShortVersionString"], info[@"CFBundleVersion"]];
     _dev.text = CRL(@"Developer: Telegram @notch613");
     _credits.text = CRL(@"Flight data: OpenSky Network (opensky-network.org).\nMIT License © notch613");
-    _tg = [CRButton buttonWithType:UIButtonTypeCustom];
+    _tg = [[CRButton alloc] initWithFrame:CGRectZero];
     [_tg setTitle:@"t.me/notch613" forState:UIControlStateNormal];
     [_tg addTarget:self action:@selector(openTelegram) forControlEvents:UIControlEventTouchUpInside];
     for (UIView *v in @[_icon, _name, _ver, _dev, _credits, _tg]) [self.view addSubview:v];

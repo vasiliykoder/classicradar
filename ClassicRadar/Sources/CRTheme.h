@@ -12,6 +12,9 @@
 + (NSTimeInterval)duration;
 + (BOOL)isClassic;
 + (BOOL)isMaterial;
++ (BOOL)isIOS7;   // iOS 7+ (проверка по наличию barTintColor)
++ (NSDictionary *)barTitleAttributesWithFont:(UIFont *)font;
++ (NSDictionary *)tabTitleAttributesWithFont:(UIFont *)font;
 + (UIColor *)color:(UIColor *)c scaledBy:(CGFloat)f;
 + (UIImage *)gradientImageFrom:(UIColor *)top to:(UIColor *)bottom height:(CGFloat)h;
 + (void)applyShadowToLayer:(CALayer *)l force:(BOOL)force;

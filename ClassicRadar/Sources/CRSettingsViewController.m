@@ -79,7 +79,9 @@ static NSDictionary *BTN(NSString *t, NSInteger a) { return @{@"t":@"button", @"
         c.backgroundColor = [CRTheme surface];
         UILabel *t = (UILabel *)[c.contentView viewWithTag:11]; t.font = [CRTheme font:15]; t.textColor = [CRTheme text];
         UILabel *v = (UILabel *)[c.contentView viewWithTag:12]; v.font = [CRTheme font:13]; v.textColor = [CRTheme subtext];
-        for (UIView *sv in c.contentView.subviews) if ([sv isKindOfClass:[UISegmentedControl class]]) sv.tintColor = [CRTheme accent];
+        for (UIView *sv in c.contentView.subviews)
+            if ([sv isKindOfClass:[UISegmentedControl class]])
+                ((UISegmentedControl *)sv).tintColor = [CRTheme accent];   // iOS 6: tintColor есть у UISegmentedControl
     }
     BOOL custom = [[CRSettings shared] isCustom];
     if (custom != _lastCustom) {          // подпись «(Custom)» в заголовке секции «Тема»

@@ -16,14 +16,14 @@
         _navTitle = [[UILabel alloc] init]; _navTitle.backgroundColor = [UIColor clearColor]; _navTitle.textColor = [UIColor whiteColor];
         _navTitle.textAlignment = NSTextAlignmentCenter; _navTitle.text = @"ClassicRadar";
         [_nav addSubview:_navTitle]; [self addSubview:_nav];
-        _btn = [CRButton buttonWithType:UIButtonTypeCustom]; [_btn setTitle:CRL(@"Button") forState:UIControlStateNormal];
+        _btn = [[CRButton alloc] initWithFrame:CGRectZero]; [_btn setTitle:CRL(@"Button") forState:UIControlStateNormal];
         [self addSubview:_btn];
         _cell = [[UIView alloc] init];
         _cellTitle = [[UILabel alloc] init]; _cellSub = [[UILabel alloc] init];
         _cellTitle.backgroundColor = _cellSub.backgroundColor = [UIColor clearColor];
         _cellTitle.text = @"BAW123"; _cellSub.text = @"10668 m  850 km/h";
         [_cell addSubview:_cellTitle]; [_cell addSubview:_cellSub]; [self addSubview:_cell];
-        _fab = [CRButton buttonWithType:UIButtonTypeCustom]; _fab.isFAB = YES;
+        _fab = [[CRButton alloc] initWithFrame:CGRectZero]; _fab.isFAB = YES;
         [_fab setImage:[CRTheme locateIcon] forState:UIControlStateNormal];
         [self addSubview:_fab];
         _btn.userInteractionEnabled = _fab.userInteractionEnabled = YES;
