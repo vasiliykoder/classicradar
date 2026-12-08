@@ -1,0 +1,11 @@
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+Pods/
+.DS_Store
+*.ipa
+*.dSYM.zip
+*.dSYM
+out/
+release_notes.md

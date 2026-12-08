@@ -1,0 +1,130 @@
+name: Build ClassicRadar
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # нужно для создания GitHub Release
+
+jobs:
+  # ---------- Статический анализ (не валит сборку) ----------
+  lint:
+    runs-on: macos-13
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: clang --analyze
+        run: |
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          for f in $(find ClassicRadar -name '*.m' -o -name '*.c'); do
+            xcrun clang --analyze -arch arm64 -miphoneos-version-min=11.0 -isysroot "$SDK" \
+              -fobjc-arc -include ClassicRadar/ClassicRadar-Prefix.pch \
+              -Xclang -analyzer-output=text "$f" -o /dev/null || true
+          done
+
+  # ---------- Сборка .ipa ----------
+  build:
+    name: build (${{ matrix.name }})
+    runs-on: macos-13
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Основная цель: iOS 10.3 SDK, armv7 + arm64.
+          # Экспериментально: Xcode 15 официально не линкует armv7 / deployment < 11.
+          - name: sdk10.3-armv7+arm64
+            sdk: iPhoneOS10.3.sdk
+            archs: "armv7 arm64"
+            suffix: universal
+            experimental: true
+          # Запасной вариант: только arm64 (iOS 7+ по факту)
+          - name: sdk10.3-arm64
+            sdk: iPhoneOS10.3.sdk
+            archs: "arm64"
+            suffix: arm64
+            experimental: false
+    steps:
+      - uses: actions/checkout@v4
+
+      # Xcode. Xcode 8.3.3 / 9.4.1 на macos-13 НЕ запускаются (требуют macOS 10.12–10.13),
+      # поэтому берём Xcode 15 как тулчейн, а iOS 10.3 SDK подкладываем вручную.
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '15.2'
+
+      # ---- ВАРИАНТ A (активный): community-SDK xybp888/iOS-SDKs ----
+      - name: Download iOS 10.3 SDK (xybp888/iOS-SDKs)
+        run: |
+          mkdir -p "$HOME/SDKs" && cd "$HOME"
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/xybp888/iOS-SDKs sdkrepo
+          cd sdkrepo && git sparse-checkout set "${{ matrix.sdk }}"
+          cp -R "${{ matrix.sdk }}" "$HOME/SDKs/"
+          ls "$HOME/SDKs"
+
+      # ---- ВАРИАНТ B (закомментирован): Xcode 8.3.3 .xip из вашего кэша/хранилища ----
+      # Apple не даёт скачать .xip без логина, поэтому положите его в приватный release/S3
+      # и передайте URL через secret XCODE833_URL (работает на self-hosted macOS 10.12/10.13):
+      # - name: Install Xcode 8.3.3
+      #   run: |
+      #     curl -L "${{ secrets.XCODE833_URL }}" -o Xcode.xip
+      #     xip -x Xcode.xip && sudo mv Xcode.app /Applications/Xcode_8.3.3.app
+      #     sudo xcode-select -s /Applications/Xcode_8.3.3.app
+
+      - name: Install tools
+        run: brew install imagemagick xcodegen
+
+      - name: Generate icons
+        run: scripts/gen_icons.sh
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build
+        run: |
+          xcodebuild -project ClassicRadar.xcodeproj -scheme ClassicRadar -configuration Release \
+            -sdk "$HOME/SDKs/${{ matrix.sdk }}" -derivedDataPath build \
+            ARCHS="${{ matrix.archs }}" VALID_ARCHS="${{ matrix.archs }}" ONLY_ACTIVE_ARCH=NO \
+            IPHONEOS_DEPLOYMENT_TARGET=6.0 DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
+            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
+
+      - name: Package .ipa and dSYM
+        run: |
+          APP="$(find build/Build/Products -name ClassicRadar.app -type d | head -1)"
+          mkdir -p out/Payload && cp -R "$APP" out/Payload/
+          (cd out && zip -qry "ClassicRadar-${{ matrix.suffix }}.ipa" Payload && rm -rf Payload)
+          DSYM="$(find build/Build/Products -name '*.dSYM' -type d | head -1 || true)"
+          if [ -n "$DSYM" ]; then (cd "$(dirname "$DSYM")" && zip -qry "$GITHUB_WORKSPACE/out/ClassicRadar-${{ matrix.suffix }}.dSYM.zip" "$(basename "$DSYM")"); fi
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClassicRadar-${{ matrix.suffix }}
+          path: out/*
+
+  # ---------- GitHub Release по тегу v* ----------
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Release notes from CHANGELOG
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          awk -v v="$VER" '/^## \[/{p=(index($0,"["v"]")>0); next} p' CHANGELOG.md > release_notes.md
+          [ -s release_notes.md ] || echo "Release ${GITHUB_REF_NAME}" > release_notes.md
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.ipa
+            dist/*.dSYM.zip
+          body_path: release_notes.md

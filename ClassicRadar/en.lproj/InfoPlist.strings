@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "ClassicRadar";
+"NSLocationWhenInUseUsageDescription" = "Your location is used to center the map on you.";
+"NSLocationUsageDescription" = "Your location is used to center the map on you.";
