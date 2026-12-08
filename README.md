@@ -32,12 +32,20 @@ iOS 6.0 – 10.x, armv7 / armv7s / arm64 (iPhone, iPad). Base SDK 10.3, deployme
 `scripts/make_logo.sh` рисует `logo.png` (радар + самолёт) через ImageMagick; `scripts/gen_icons.sh` делает из него все размеры иконок (iOS 6 — с бликом и скруглением, iOS 7+ — плоские, плюс `-no-gloss`) и launch-экраны с названием. Чтобы заменить логотип, просто положите свой `logo.png` 1024×1024.
 
 ## Build / Сборка
+Основная сборка — [Theos](https://theos.dev) (Linux и macOS), сразу **armv7 + arm64**, deployment target 6.0:
+
 ```bash
-brew install xcodegen imagemagick
-xcodegen generate            # creates ClassicRadar.xcodeproj from project.yml
-scripts/build.sh --sdk iphoneos --output build/ipa
+# один раз: Theos, тулчейн и iOS 10.3 SDK — https://theos.dev/docs/installation
+export THEOS=~/theos
+
+scripts/gen_icons.sh
+make THEOS="$THEOS" FINALPACKAGE=1
+scripts/package_ipa.sh .theos/obj out   # -> out/ClassicRadar.ipa
 ```
-> **Important / Важно:** modern Xcode (14+) dropped armv7 and deployment targets below iOS 11. For a reliable iOS 6–10 build use Xcode 8.3.3 / 9.4.1 on macOS 10.12–10.13 (e.g. self-hosted runner). The CI workflow tries Xcode 15 + the community iOS 10.3 SDK; the armv7 variant is marked experimental, the arm64-only variant is the fallback.
+
+Скрипт `scripts/patch_sdk.sh` (вызывается из `make`) добавляет в `.tbd`-стаб SDK недостающие armv7-символы `objc_msgSend_stret`. CI на `ubuntu-latest` делает ровно то же самое и прикладывает IPA к артефактам и релизу.
+
+> Старый Xcode-путь (`project.yml` + `scripts/build.sh`) оставлен для macOS со старым Xcode 8.3.3 / 9.4.1. Современный Xcode не умеет armv7 и deployment target ниже iOS 11.
 
 ## Install the .ipa / Установка
 Download `ClassicRadar-*.ipa` from [Releases](../../releases) and sideload with **Sideloadly**, **AltStore** or **Cydia Impactor** (Apple ID required, apps expire after 7 days with a free account). On jailbroken devices install via Filza / `appinst`.

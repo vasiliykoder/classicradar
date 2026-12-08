@@ -45,5 +45,5 @@
 - (void)applicationWillResignActive:(UIApplication *)a { [[CRAircraftStore shared] stopUpdating]; }
 
 // Только портрет
-- (NSUInteger)application:(UIApplication *)a supportedInterfaceOrientationsForWindow:(UIWindow *)w { return UIInterfaceOrientationMaskPortrait; }
+- (UIInterfaceOrientationMask)application:(UIApplication *)a supportedInterfaceOrientationsForWindow:(UIWindow *)w { return UIInterfaceOrientationMaskPortrait; }
 @end

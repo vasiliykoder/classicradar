@@ -10,119 +10,70 @@ on:
 permissions:
   contents: write   # нужно для создания GitHub Release
 
+env:
+  THEOS: ${{ github.workspace }}/.theos
+  THEOS_COMMIT: 8167f59de02fd32cf45b16bfcb1330dfa5c9974c
+  THEOS_SDKS_COMMIT: 0222fd5413cf4b9af096f37b4621afa2688572f7
+  # Theos-тулчейн: clang 11 + ld64 (armv7/arm64) + ldid.
+  THEOS_TOOLCHAIN_URL: https://github.com/L1ghtmann/llvm-project/releases/download/test-210562a/iOSToolchain-x86_64.tar.xz
+
 jobs:
-  # ---------- Статический анализ (не валит сборку) ----------
-  lint:
-    runs-on: macos-15
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - name: clang --analyze
-        run: |
-          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
-          for f in $(find ClassicRadar -name '*.m' -o -name '*.c'); do
-            xcrun clang --analyze -arch arm64 -miphoneos-version-min=11.0 -isysroot "$SDK" \
-              -fobjc-arc -include ClassicRadar/ClassicRadar-Prefix.pch \
-              -Xclang -analyzer-output=text "$f" -o /dev/null || true
-          done
-
-  # ---------- Сборка .ipa ----------
+  # ---------- Сборка .ipa (Theos, Linux) ----------
   build:
-    name: build (${{ matrix.name }})
-    runs-on: macos-15
-    continue-on-error: ${{ matrix.experimental }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # Основная цель: iOS 10.3 SDK, armv7 + arm64.
-          # Экспериментально: Xcode 15 официально не линкует armv7 / deployment < 11.
-          - name: sdk10.3-armv7+arm64
-            sdk: iPhoneOS10.3.sdk
-            archs: "armv7 arm64"
-            suffix: universal
-            experimental: true
-          # Запасной вариант: только arm64 (iOS 7+ по факту)
-          - name: sdk10.3-arm64
-            sdk: iPhoneOS10.3.sdk
-            archs: "arm64"
-            suffix: arm64
-            experimental: false
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      # Xcode 8.3.3 / 9.4.1 на macos-15 НЕ запускаются (требуют macOS 10.12–10.13),
-      # поэтому берём Xcode 16.4 как тулчейн, а iOS 10.3 SDK подкладываем вручную.
-      - uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: '16.4'
-
-      # ---- ВАРИАНТ A (активный): community-SDK xybp888/iOS-SDKs ----
-      - name: Download iOS 10.3 SDK (xybp888/iOS-SDKs)
+      - name: Install dependencies
         run: |
-          mkdir -p "$HOME/SDKs" && cd "$HOME"
-          git clone --depth 1 --filter=blob:none --sparse https://github.com/xybp888/iOS-SDKs sdkrepo
-          cd sdkrepo && git sparse-checkout set "${{ matrix.sdk }}"
-          cp -R "${{ matrix.sdk }}" "$HOME/SDKs/"
-          ls "$HOME/SDKs"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential fakeroot rsync zip git libxml2 libtinfo6 libuuid1 imagemagick python3
 
-      # xcodebuild принимает только имя SDK, а не путь. Кладём SDK в платформу Xcode.
-      # Плюс понижаем MinimumSDKVersion платформы: Xcode 16.4 иначе отказывается
-      # видеть любой SDK старее 18.5.
-      - name: Install iOS 10.3 SDK into Xcode
+      - name: Install Theos
         run: |
-          SDK_ROOT="$(xcode-select -p)/Platforms/iPhoneOS.platform/Developer/SDKs"
-          sudo ln -sfn "$HOME/SDKs/${{ matrix.sdk }}" "$SDK_ROOT/${{ matrix.sdk }}"
-          PLIST="$(xcode-select -p)/Platforms/iPhoneOS.platform/Info.plist"
-          echo "MinimumSDKVersion before: $(/usr/libexec/PlistBuddy -c 'Print :MinimumSDKVersion' "$PLIST")"
-          if ! sudo /usr/libexec/PlistBuddy -c "Set :MinimumSDKVersion 10.3" "$PLIST"; then
-            sudo /usr/libexec/PlistBuddy -c "Add :MinimumSDKVersion real 10.3" "$PLIST"
-          fi
-          xcodebuild -showsdks
+          git clone --depth 1 https://github.com/theos/theos.git "$THEOS"
+          git -C "$THEOS" fetch --depth 1 origin "$THEOS_COMMIT"
+          git -C "$THEOS" checkout -q "$THEOS_COMMIT"
+          git -C "$THEOS" submodule update --init --recursive --depth 1
 
-      # ---- ВАРИАНТ B (закомментирован): Xcode 8.3.3 .xip из вашего кэша/хранилища ----
-      # Apple не даёт скачать .xip без логина, поэтому положите его в приватный release/S3
-      # и передайте URL через secret XCODE833_URL (работает на self-hosted macOS 10.12/10.13):
-      # - name: Install Xcode 8.3.3
-      #   run: |
-      #     curl -L "${{ secrets.XCODE833_URL }}" -o Xcode.xip
-      #     xip -x Xcode.xip && sudo mv Xcode.app /Applications/Xcode_8.3.3.app
-      #     sudo xcode-select -s /Applications/Xcode_8.3.3.app
+      - name: Install Theos toolchain
+        run: |
+          mkdir -p "$THEOS/toolchain"
+          curl -fsSL "$THEOS_TOOLCHAIN_URL" | tar -xJ -C "$THEOS/toolchain"
+          "$THEOS/toolchain/linux/iphone/bin/clang" --version
 
-      - name: Install tools
-        run: brew install imagemagick xcodegen
+      - name: Install iOS 10.3 SDK
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/theos/sdks.git "$RUNNER_TEMP/sdks"
+          cd "$RUNNER_TEMP/sdks"
+          git sparse-checkout init --cone
+          git sparse-checkout set iPhoneOS10.3.sdk
+          git fetch --depth 1 origin "$THEOS_SDKS_COMMIT"
+          git checkout -q FETCH_HEAD
+          mkdir -p "$THEOS/sdks"
+          cp -R iPhoneOS10.3.sdk "$THEOS/sdks/"
+
+      # В iPhoneOS10.3.sdk от Theos нет armv7-символов objc_msgSend_stret.
+      # Добавляем их в текстовый .tbd-стаб, иначе armv7 не линкуется.
+      - name: Patch armv7 Objective-C stret symbols
+        run: scripts/patch_sdk.sh
 
       - name: Generate icons
         run: scripts/gen_icons.sh
 
-      - name: Generate Xcode project
-        run: xcodegen generate
+      - name: Build armv7 + arm64
+        run: make FINALPACKAGE=1 -j"$(nproc)"
 
-      - name: Build
+      - name: Package .ipa
         run: |
-          # Xcode 16 не содержит libarclite (нужен для целей < iOS 11).
-          # Подсказываем линковщику рантайм iOS 9, чтобы он не искал arclite;
-          # сам бинарник всё равно получает minimum OS 6.0 из deployment target.
-          xcodebuild -project ClassicRadar.xcodeproj -scheme ClassicRadar -configuration Release \
-            -sdk iphoneos10.3 -derivedDataPath build \
-            ARCHS="${{ matrix.archs }}" VALID_ARCHS="${{ matrix.archs }}" ONLY_ACTIVE_ARCH=NO \
-            IPHONEOS_DEPLOYMENT_TARGET=6.0 DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
-            OTHER_LDFLAGS="-fobjc-runtime=ios-9.0" \
-            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
-
-      - name: Package .ipa and dSYM
-        run: |
-          APP="$(find build/Build/Products -name ClassicRadar.app -type d | head -1)"
-          mkdir -p out/Payload && cp -R "$APP" out/Payload/
-          (cd out && zip -qry "ClassicRadar-${{ matrix.suffix }}.ipa" Payload && rm -rf Payload)
-          DSYM="$(find build/Build/Products -name '*.dSYM' -type d | head -1 || true)"
-          if [ -n "$DSYM" ]; then (cd "$(dirname "$DSYM")" && zip -qry "$GITHUB_WORKSPACE/out/ClassicRadar-${{ matrix.suffix }}.dSYM.zip" "$(basename "$DSYM")"); fi
-          ls -la out
+          export PATH="$THEOS/toolchain/linux/iphone/bin:$PATH"
+          scripts/package_ipa.sh .theos/obj out
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ClassicRadar-${{ matrix.suffix }}
-          path: out/*
+          name: ClassicRadar-ipa
+          path: out/ClassicRadar.ipa
 
   # ---------- GitHub Release по тегу v* ----------
   release:
@@ -134,7 +85,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: dist
-          merge-multiple: true
       - name: Release notes from CHANGELOG
         run: |
           VER="${GITHUB_REF_NAME#v}"
@@ -142,7 +92,5 @@ jobs:
           [ -s release_notes.md ] || echo "Release ${GITHUB_REF_NAME}" > release_notes.md
       - uses: softprops/action-gh-release@v2
         with:
-          files: |
-            dist/*.ipa
-            dist/*.dSYM.zip
+          files: dist/ClassicRadar.ipa
           body_path: release_notes.md

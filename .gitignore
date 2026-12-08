@@ -8,4 +8,7 @@ Pods/
 *.dSYM.zip
 *.dSYM
 out/
+.theos/
+packages/
+ClassicRadar/Resources/Icons/
 release_notes.md
