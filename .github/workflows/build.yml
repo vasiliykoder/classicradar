@@ -66,6 +66,13 @@ jobs:
           cp -R "${{ matrix.sdk }}" "$HOME/SDKs/"
           ls "$HOME/SDKs"
 
+      # xcodebuild принимает только имя SDK, а не путь. Кладём SDK в платформу Xcode.
+      - name: Install iOS 10.3 SDK into Xcode
+        run: |
+          SDK_ROOT="$(xcode-select -p)/Platforms/iPhoneOS.platform/Developer/SDKs"
+          sudo ln -sfn "$HOME/SDKs/${{ matrix.sdk }}" "$SDK_ROOT/${{ matrix.sdk }}"
+          xcodebuild -showsdks
+
       # ---- ВАРИАНТ B (закомментирован): Xcode 8.3.3 .xip из вашего кэша/хранилища ----
       # Apple не даёт скачать .xip без логина, поэтому положите его в приватный release/S3
       # и передайте URL через secret XCODE833_URL (работает на self-hosted macOS 10.12/10.13):
@@ -87,7 +94,7 @@ jobs:
       - name: Build
         run: |
           xcodebuild -project ClassicRadar.xcodeproj -scheme ClassicRadar -configuration Release \
-            -sdk "$HOME/SDKs/${{ matrix.sdk }}" -derivedDataPath build \
+            -sdk iphoneos10.3 -derivedDataPath build \
             ARCHS="${{ matrix.archs }}" VALID_ARCHS="${{ matrix.archs }}" ONLY_ACTIVE_ARCH=NO \
             IPHONEOS_DEPLOYMENT_TARGET=6.0 DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
             CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
