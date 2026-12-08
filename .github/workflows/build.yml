@@ -92,5 +92,6 @@ jobs:
           [ -s release_notes.md ] || echo "Release ${GITHUB_REF_NAME}" > release_notes.md
       - uses: softprops/action-gh-release@v2
         with:
-          files: dist/ClassicRadar.ipa
+          # download-artifact@v4 раскладывает артефакты по подпапкам.
+          files: dist/**/ClassicRadar.ipa
           body_path: release_notes.md
