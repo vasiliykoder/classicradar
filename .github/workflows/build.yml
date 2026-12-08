@@ -67,10 +67,17 @@ jobs:
           ls "$HOME/SDKs"
 
       # xcodebuild принимает только имя SDK, а не путь. Кладём SDK в платформу Xcode.
+      # Плюс понижаем MinimumSDKVersion платформы: Xcode 16.4 иначе отказывается
+      # видеть любой SDK старее 18.5.
       - name: Install iOS 10.3 SDK into Xcode
         run: |
           SDK_ROOT="$(xcode-select -p)/Platforms/iPhoneOS.platform/Developer/SDKs"
           sudo ln -sfn "$HOME/SDKs/${{ matrix.sdk }}" "$SDK_ROOT/${{ matrix.sdk }}"
+          PLIST="$(xcode-select -p)/Platforms/iPhoneOS.platform/Info.plist"
+          echo "MinimumSDKVersion before: $(/usr/libexec/PlistBuddy -c 'Print :MinimumSDKVersion' "$PLIST")"
+          if ! sudo /usr/libexec/PlistBuddy -c "Set :MinimumSDKVersion 10.3" "$PLIST"; then
+            sudo /usr/libexec/PlistBuddy -c "Add :MinimumSDKVersion real 10.3" "$PLIST"
+          fi
           xcodebuild -showsdks
 
       # ---- ВАРИАНТ B (закомментирован): Xcode 8.3.3 .xip из вашего кэша/хранилища ----
