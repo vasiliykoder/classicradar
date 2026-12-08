@@ -28,7 +28,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential fakeroot rsync zip git libxml2 libtinfo6 libuuid1 imagemagick python3
+            build-essential fakeroot rsync zip git imagemagick python3 curl ca-certificates xz-utils
 
       - name: Install Theos
         run: |

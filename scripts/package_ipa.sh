@@ -34,6 +34,21 @@ sed -e "s/\$(EXECUTABLE_NAME)/$APP_NAME/g" \
     -e "s/\$(PRODUCT_BUNDLE_IDENTIFIER)/$BUNDLE_ID/g" \
     ClassicRadar/Info.plist > "$STAGE/Info.plist"
 
+# Xcode добавляет эти ключи при сборке; без MinimumOSVersion установщик iOS
+# не знает, что приложение рассчитано на 6.0.
+python3 - "$STAGE/Info.plist" <<'PY'
+import plistlib
+import sys
+
+path = sys.argv[1]
+with open(path, 'rb') as f:
+    info = plistlib.load(f)
+info['MinimumOSVersion'] = '6.0'
+info['UIDeviceFamily'] = [1, 2]  # iPhone + iPad, как TARGETED_DEVICE_FAMILY
+with open(path, 'wb') as f:
+    plistlib.dump(info, f)
+PY
+
 cp -R ClassicRadar/Base.lproj ClassicRadar/en.lproj ClassicRadar/ru.lproj "$STAGE/"
 if [ -d ClassicRadar/Resources/Icons ]; then
   cp ClassicRadar/Resources/Icons/*.png "$STAGE/"
