@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.2] - 2026-12-09
+### Fixed
+- iOS 6.1.3 (iPhone 4S): hardening of the launch path. `CRButton` no longer re-triggers its own layout on every pass (title colour / font / background are only set when they actually change); theme application at launch is wrapped so a cosmetic failure cannot kill the app.
+### Added
+- Built-in crash reporter (`CRCrashLog`): saves the exception / signal backtrace and the launch steps to `Documents/`, and on the next start shows a "Crash report" alert with a **Copy** button (also saved as `Documents/last_crash_report.txt`).
+
 ## [1.0.1] - 2026-12-08
 ### Fixed
 - Краш при запуске на iOS 6: `CRButton` создавался через `+[UIButton buttonWithType:]`, который возвращает не подкласс, а обычный `UIButton`; вызов `isFAB` падал с `unrecognized selector`. Теперь кнопки создаются через `initWithFrame:`.

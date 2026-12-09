@@ -52,6 +52,8 @@ Download `ClassicRadar-*.ipa` from [Releases](../../releases) and sideload with 
 
 **iOS 6 / джейлбрейк:** приложение подписано ad-hoc (`ldid`). Чтобы iOS 6 разрешила его запуск, установите **AppSync Unified** (репозиторий `cydia.akemi.ai`) и затем поставьте IPA через Filza или `appinst ClassicRadar.ipa`. Без AppSync система убивает процесс сразу после запуска — это ограничение подписи, а не краш приложения. Если ставите через Sideloadly/Cydia Impactor с вашим Apple ID, отдельный AppSync не нужен, но старые версии iOS поддерживаются не всеми современными утилитами.
 
+**Если приложение всё же упало:** при следующем запуске оно покажет отчёт с кнопкой **Copy** и сохранит его в `Documents/last_crash_report.txt` — пришлите этот текст разработчику.
+
 ## Credits
 - **Разработчик / Developer: Telegram [@notch613](https://t.me/notch613)** — https://t.me/notch613
 - Flight data: OpenSky Network.

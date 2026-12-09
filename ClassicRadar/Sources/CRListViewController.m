@@ -2,6 +2,7 @@
 #import "CRAircraftStore.h"
 #import "CRTheme.h"
 #import "CRSettings.h"
+#import "CRCrashLog.h"
 
 @implementation CRListViewController {
     UITableView *_table; UISegmentedControl *_sort; NSArray *_sorted;
@@ -9,6 +10,7 @@
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    CRCrumb(@"list: viewDidLoad");
     self.title = CRL(@"Aircraft");
     [CRTheme prepareController:self extendUnderBars:NO];
     _table = [[UITableView alloc] initWithFrame:self.view.bounds style:UITableViewStylePlain];

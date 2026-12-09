@@ -4,6 +4,7 @@
 #import "CRButton.h"
 #import "CRTheme.h"
 #import "CRSettings.h"
+#import "CRCrashLog.h"
 
 @interface CRMapViewController () <MKMapViewDelegate>
 @end
@@ -15,13 +16,16 @@
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    CRCrumb(@"map: viewDidLoad");
     self.title = CRL(@"Radar");
     _byID = [NSMutableDictionary dictionary];
 
     _map = [[MKMapView alloc] initWithFrame:self.view.bounds];
     _map.delegate = self;
+    CRCrumb(@"map: MKMapView created");
     [_map setRegion:[CRAircraftStore shared].region];
     [self.view addSubview:_map];
+    CRCrumb(@"map: region set");
 
     // Список, встроенный под/над картой (если раскладка не fullscreen)
     _list = [[CRListViewController alloc] init];
@@ -30,6 +34,7 @@
     [self.view addSubview:_list.view];
     [_list didMoveToParentViewController:self];
 
+    CRCrumb(@"map: list embedded");
     _fab = [[CRButton alloc] initWithFrame:CGRectZero];   // buttonWithType: вернул бы обычный UIButton
     _fab.isFAB = YES;
     _fab.frame = CGRectMake(0, 0, 56, 56);
@@ -42,7 +47,9 @@
     [nc addObserver:self selector:@selector(aircraftFailed:) name:CRAircraftDidFailNotification object:nil];
     [nc addObserver:self selector:@selector(aircraftSelected:) name:CRAircraftSelectedNotification object:nil];
     [nc addObserver:self selector:@selector(settingsChanged) name:CRSettingsDidChangeNotification object:nil];
+    CRCrumb(@"map: fab added");
     [self settingsChanged];
+    CRCrumb(@"map: viewDidLoad done");
 }
 
 - (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }

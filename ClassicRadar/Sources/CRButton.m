@@ -22,7 +22,8 @@
 
 - (void)refreshBackground {
     UIColor *acc = [CRTheme accent];
-    self.backgroundColor = self.highlighted ? [CRTheme color:acc scaledBy:0.78] : acc;   // состояние pressed
+    UIColor *c = self.highlighted ? [CRTheme color:acc scaledBy:0.78] : acc;   // состояние pressed
+    if (![self.backgroundColor isEqual:c]) self.backgroundColor = c;
 }
 
 - (void)refreshStyle {
@@ -51,8 +52,11 @@
     // Тень (elevation). У FAB в Material — всегда
     [CRTheme applyShadowToLayer:self.layer force:(self.isFAB && [CRTheme isMaterial])];
     if (self.layer.shadowOpacity > 0) self.layer.shadowPath = [UIBezierPath bezierPathWithRoundedRect:b cornerRadius:r].CGPath;
-    [self setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-    self.titleLabel.font = [CRTheme boldFont:[CRTheme baseFontSize]];
+    // Свойства, которые заставляют UIButton перекладывать subviews, меняем только при реальном изменении —
+    // иначе layoutSubviews вызывает сам себя на каждом кадре
+    if (![[self titleColorForState:UIControlStateNormal] isEqual:[UIColor whiteColor]]) [self setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+    UIFont *f = [CRTheme boldFont:[CRTheme baseFontSize]];
+    if (![self.titleLabel.font isEqual:f]) self.titleLabel.font = f;
     [CATransaction commit];
 }
 
